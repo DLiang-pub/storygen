@@ -1,62 +1,55 @@
 {
   "name": "storygen",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A parent-supervised illustrated bedtime-story generator starring your child, built with OpenAI and Cloudflare.",
-  "author": "David Liang",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/DLiang-pub/storygen.git"
-  },
-  "bugs": {
-    "url": "https://github.com/DLiang-pub/storygen/issues"
-  },
-  "keywords": [
-    "bedtime-stories",
-    "openai",
-    "image-generation",
-    "nextjs",
-    "cloudflare"
-  ],
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
-    "setup:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc",
-    "dev": "vinext dev",
-    "build": "vinext build",
-    "start": "vinext start",
+    "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext dev",
+    "build": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext build",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "measure:production": "node scripts/measure-production.mjs",
+    "verify:production": "node scripts/verify-production-story.mjs",
+    "db:generate": "drizzle-kit generate",
+    "start": "node scripts/local/start.mjs",
+    "setup:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc",
+    "test:unit": "node --test tests/*.test.mjs",
+    "audit:public": "node scripts/audit-public-release.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
+    "heic-to": "1.5.2",
     "lucide-react": "1.25.0",
-    "next": "16.2.11",
+    "next": "16.2.12",
     "react": "19.2.6",
-    "react-dom": "19.2.6"
+    "react-dom": "19.2.6",
+    "sharp": "0.35.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.46.0",
+    "@cloudflare/vite-plugin": "1.37.1",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.2",
     "@vitejs/plugin-rsc": "0.5.26",
+    "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.6",
     "react-server-dom-webpack": "19.2.6",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vinext": "0.0.50",
-    "vite": "8.1.5",
-    "wrangler": "4.113.0"
+    "vite": "8.0.13",
+    "wrangler": "4.92.0"
   },
   "overrides": {
-    "postcss": "8.5.14",
-    "sharp": "0.35.0"
+    "next": {
+      "postcss": "8.5.18",
+      "sharp": "0.35.0"
+    }
   },
   "type": "module"
 }

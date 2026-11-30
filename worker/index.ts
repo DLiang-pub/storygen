@@ -1,12 +1,10 @@
-/** Cloudflare Worker entry point for StoryGen. */
+/** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 
 interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
-  STORY_CHILD_NAME?: string;
-  STORY_CHILD_APPEARANCE?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -22,17 +20,18 @@ interface ExecutionContext {
 }
 
 // These character sheets are bundled with the deployment so the page-art API
-// can load canonical references through env.ASSETS. They are runtime-protected
-// site content and must never be served directly to a browser.
+// can load canonical references through env.ASSETS. They are not public site
+// content and must never be served directly to a browser.
 const PRIVATE_REFERENCE_PATHS = new Set([
   "/story/sam-character-reference.webp",
-  "/story/brick-snatcher-reference.webp",
-  "/story/giggle-glitch-reference.webp",
-  "/story/gear-king-reference.webp",
 ]);
 
 function isPrivateReferencePath(pathname: string) {
-  return PRIVATE_REFERENCE_PATHS.has(pathname)
+  return pathname.startsWith("/.storygen-local/")
+    || pathname.includes("/.storygen-local/")
+    || pathname.startsWith("/story/assets/")
+    || pathname.includes("/story/assets/")
+    || PRIVATE_REFERENCE_PATHS.has(pathname)
     || [...PRIVATE_REFERENCE_PATHS].some((privatePath) => pathname.endsWith(privatePath));
 }
 

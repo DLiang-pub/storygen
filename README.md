@@ -1,145 +1,88 @@
 # StoryGen
 
-<p align="center">
-  <img
-    src="docs/media/hero-transformation.webp"
-    alt="A fictional child's crayon creation beside its storybook reinterpretation"
-    width="760"
-  >
-</p>
+### A small idea. A whole storybook.
 
-<p align="center">
-  <img
-    src="docs/media/reader-screenshot.webp"
-    alt="The StoryGen reader showing a fictional sample adventure"
-    width="760"
-  >
-</p>
+![StoryGen turns a drawing into an illustrated adventure](docs/media/hero-transformation.webp)
 
-StoryGen is a parent-supervised bedtime-story app that turns a child's drawing
-or photographed build into a fresh, illustrated nine-page adventure starring
-your child. This repository is the public, secret-free source for a personal
-family project, shared for inspection and careful experimentation rather than
-as a hosted child account service.
+**Turn a drawing, a brick build, or a one-line idea into a nine-page illustrated adventure—with a familiar hero, a clear plot, and a voice to read it aloud.**
 
-> **Want to make one for your child? [Start here.](docs/GETTING-STARTED.md)**
+StoryGen is a self-hosted storytelling app built around a deceptively hard question: can generated stories be surprising *and* easy for a young child to follow?
 
-## What it does
+This second-generation release brings together story planning, visual continuity, narration, and a persistent library in a phone-friendly reader. The public edition stars **Sam, a fictional demonstration character**. It contains no family photographs, real-child likeness, private stories, or production credentials.
 
-- brings a drawing or photographed build to life as a story character, vehicle,
-  object, or backdrop;
-- plans a nine-page adventure for age 6 or ages 7–9, with an optional
-  child-safe villain and up to two extra themes;
-- paints nine new landscape illustrations, using page 1 to keep later scenes
-  visually consistent;
-- combines night mode, read-aloud, swipe navigation, wake lock, background
-  painting, and resume into one bedtime reader; and
-- keeps the current story and an eight-book shelf on the current browser/device
-  instead of a cloud story account.
+[Get started](docs/GETTING-STARTED.md) · [How it works](docs/ARCHITECTURE.md) · [Privacy](PRIVACY.md) · [Media rights](ASSETS.md)
 
-## Before you start: you need an OpenAI API key
+## From imagination to bedtime
 
-> StoryGen writes stories and paints illustrations using OpenAI's models, so
-> anyone running it needs their own OpenAI API account and private key. Create
-> the account and key at [platform.openai.com](https://platform.openai.com/api-keys),
-> place the key only in the local `.dev.vars` file, and never put it in files
-> recorded by GitHub. Before making the first story, set a monthly spending
-> limit on the OpenAI account using the
-> [spending-limit guide](https://developers.openai.com/api/docs/guides/spend-limits).
+![The current StoryGen studio](docs/media/studio.jpg)
 
-## Quick start
+1. **Bring an idea.** Upload a drawing or photographed creation—or start an adventure without a photo. Add a sentence, choose the mood, and let StoryGen invent the rest.
+2. **Build a story that goes somewhere.** The writer considers three premises, selects one, and connects a clear want, an obstacle, a meaningful choice, and a payoff across nine pages.
+3. **Keep the pictures in the same book.** A character reference, a book-specific outfit, shared art direction, and page-level scene contracts guide the illustrations.
+4. **Read, listen, return.** Swipe through the pages, switch to night mode, play narration, and keep favorite adventures on the bookshelf.
 
-You need:
+![The StoryGen reader with the fictional Sam demonstration book](docs/media/reader.jpg)
 
-- **Git**, the free tool used to copy this project from GitHub;
-- **Node.js 22.13 or newer**, including its `npm` software installer; and
-- **an OpenAI API account and key** that can use the project's configured
-  story and image models.
+*The included sample is the original fictional demonstration book, shown in the updated reader. It is available without an API key; it is not presented as a newly generated benchmark.*
 
-On macOS or Linux, open Terminal inside the downloaded StoryGen folder and run:
+## What changed in this release
+
+| Area | What the app now does |
+| --- | --- |
+| Story design | Invents settings and purposeful characters around a plot, with familiar worlds and villains as optional choices. |
+| Writing | Checks causal continuity, child agency, readability, and whether the story develops; allows a bounded revision before painting. |
+| Variety | Uses compact history from up to 20 adventures to discourage repeated premises and accidental repeated character names. |
+| Artwork | Keeps identity, outfit, creation geometry, and scene state consistent; checks illustrations and supports targeted repair. |
+| Narration | Generates page-by-page audio, with the device's read-aloud voice available as a fallback. |
+| Reliability | Saves preparation checkpoints on the home server, so closing the phone does not abandon an accepted book. |
+| Storage | Keeps a 20-book browser shelf, plus a persistent home-server library with restore and export/import. |
+| Reader | Phone-first layout, day/night themes, swipe navigation, reading progress, favorites, and search. |
+
+## More than a prompt box
+
+The engineering work is in the handoffs: making sure the picture depicts the event the child just heard, a retry does not silently buy another illustration, and a book survives a lost mobile connection.
+
+![StoryGen's writing, illustration, narration and storage pipeline](docs/media/pipeline.svg)
+
+- **One shared story contract.** Prose, pictures, and narration work from the same accepted page plan. Signed passes bind generation to that plan.
+- **Quality before expensive rendering.** Structural checks and an editorial pass catch weak drafts before the app paints nine pages. These are checks, not a guarantee of literary quality.
+- **Parallel work where it is safe.** Later illustrations and narration can overlap once their continuity requirements are available.
+- **Recoverable work.** A local preparation service tracks jobs and media independently of the browser. Uncertain paid requests stop for recovery rather than retrying without bounds.
+- **A library, not a temporary result screen.** Finished books have validated manifests, separate media files, and transfer paths between the server and browser.
+
+## Run it locally
+
+Requires **Node.js 22.13+** and npm. macOS and Linux are the intended local environments; Windows has not been verified for the full home-server workflow.
 
 ```bash
+git clone https://github.com/DLiang-pub/storygen.git
+cd storygen
 npm ci
-cp -n .dev.vars.example .dev.vars
-# Add your OpenAI key after OPENAI_API_KEY= in .dev.vars.
-npm run setup:local
-npm run dev
+npm run build
+npm start
 ```
 
-Local story generation needs the small counters database—see the
-[setup guide](docs/GETTING-STARTED.md) for the assisted path, Windows commands,
-plain-language checkpoints, and troubleshooting.
+Open **http://127.0.0.1:3810** to explore the fictional sample. To generate your own books, copy `.dev.vars.example` to `.dev.vars` and add your own OpenAI API key, then restart. The optional Claude provider requires an Anthropic key. Keys stay on the server.
 
-**Deploying your own copy? See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).**
+The local launcher starts the app, prepares its local database, and runs the background preparation service. **The computer must stay awake while it works.** No Cloudflare account is needed for this local mode.
 
-## How it works
+See [the setup guide](docs/GETTING-STARTED.md) for model settings, phone access, development mode, and troubleshooting. The default source configuration uses GPT-6 Astra at low reasoning effort for writing and high-quality image rendering; model access is account-dependent. Rendering, review, and narration incur API charges. This repository does not include an API allowance or a hosted generation service.
 
-The browser makes the upload smaller, asks StoryGen's server-side part to have
-OpenAI plan and illustrate the story, and saves the finished book on the
-device:
+## Stack and validation
 
-```text
-Browser
-  ├─ resize/compress the selected picture
-  ├─ POST /api/generate-story
-  │    └─ OpenAI keeps planning while the browser checks for completion
-  ├─ POST /api/generate-story-status until complete
-  ├─ POST /api/generate-page-image
-  │    ├─ page 1 establishes the digitally verified visual reference
-  │    └─ pages 2–9 paint up to four pictures at the same time
-  └─ save current story and shelf in IndexedDB
+React · TypeScript / JavaScript · vinext / Vite · Cloudflare Workers runtime · D1 / SQLite · Node.js preparation service · IndexedDB · OpenAI APIs · optional Anthropic provider
 
-GET /api/story-allowance
-  └─ D1 short-lived anonymous counters
+```bash
+npm test        # production build, then automated regression tests
+npm run dev     # frontend development; browser-managed generation
 ```
 
-`POST` and `GET` are ordinary kinds of web request. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full generation flow,
-save-and-resume design, technology stack, and trust boundaries.
+The suite exercises story contracts, provider wiring, image and narration recovery, library transfers, validation, and request boundaries with local fixtures and mocked providers. It does not spend money on a live story. See [release validation](docs/RELEASE.md) for what was actually checked.
 
-## Privacy and safety
+## Privacy, boundaries, and reuse
 
-The browser makes the upload smaller, then sends it and the story choices to
-the server-side part of your StoryGen copy. In an online copy, that server-side
-part runs on Cloudflare. As needed, it forwards the reduced upload, story
-choices, story text, bundled character picture, optional villain picture, and
-page-1 visual reference to OpenAI, which writes and illustrates the story. It
-does this through an API (a structured way for one program to ask another
-program for work). Saved stories and generated art live in IndexedDB (private
-storage built into that browser on that device). Cloudflare D1, a small
-database Cloudflare provides, stores only short-lived request counters. Those
-counters use HMAC-derived identifiers (a one-way, secret-key code rather than a
-name or email address). The database does not contain uploads, story prose, or
-generated illustrations.
+This is a portfolio source release and a self-hosting project, not a public child-account service. Generation sends relevant story text and images to the configured AI providers. Browser storage is device-specific; home-server storage is local filesystem data. Neither should be treated as encrypted backup.
 
-Read [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) before running or
-deploying the project. Avoid pictures with unnecessary identifying details,
-and keep an adult in the loop because generated output can be imperfect.
+An adult should review generated output. The default listener is local-only; adding phone access requires your own trusted network or access control. Request counters are not a monetary spending cap. Details: [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md), and [deployment notes](docs/DEPLOYMENT.md).
 
-## Known limitations
-
-- Saved stories and generated art remain in one browser's IndexedDB. There is
-  no cloud backup or cross-device synchronization.
-- Same-origin checks (rejecting requests that appear to come from a different
-  website) and anonymous counters reduce casual abuse but do not prove who a
-  person is or require them to sign in.
-- Request-count controls are not a currency-based spending cap. A request
-  can still cost money if it fails or is abandoned. Temporary OpenAI service
-  failures can trigger a small, limited number of retries. Do not publish a
-  deployment backed by a personal paid key without access restrictions,
-  billing alerts, and limits suitable for its audience.
-- Which AI models are available, how they behave, how long they take, and what
-  they cost can change after this version of the source is published.
-- Generative text and images can be slow, inconsistent, or unsuitable. An
-  adult must supervise use and may need to retry or discard output.
-- This source release omits the private keys and identifiers used by the
-  family's live copy, its live hosting project ID, and its web address.
-
-## License
-
-Source code is available under the [MIT License](LICENSE), a standard license
-that permits reuse of the code under its terms. That license does **not** cover
-the reserved character art, sample story illustrations, or social artwork
-listed in [ASSETS.md](ASSETS.md). Those fictional demonstration media are not
-licensed for reuse, for teaching another AI model, or for separate
-redistribution.
+**Code:** [MIT](LICENSE). **Illustrations, character sheets, branding, and demonstration media:** reserved under [ASSETS.md](ASSETS.md). Replace those media before reusing the project in your own product. Third-party characters remain subject to their owners' rights.

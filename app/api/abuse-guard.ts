@@ -5,8 +5,24 @@ export const STORY_GLOBAL_LIMIT = 24;
 const STORY_PAGE_COUNT = 9;
 export const PAGE_CLIENT_LIMIT = STORY_CLIENT_LIMIT * STORY_PAGE_COUNT;
 export const PAGE_GLOBAL_LIMIT = STORY_GLOBAL_LIMIT * STORY_PAGE_COUNT;
-export const ART_TOKEN_LIMIT = 14;
+// Nine first paints plus one parent-requested replacement pass after network
+// interruptions. This is a ceiling, not an automatic retry: the preparation
+// manager still requires an explicit missing-artwork recovery for uncertain
+// paid calls, and per-page, hourly, daily and repaint limits remain separate.
+export const ART_TOKEN_LIMIT = STORY_PAGE_COUNT * 2;
+// Repaints spend from their own pool so a story whose art drifts on many pages
+// can never burn the budget its remaining first paints still need. One night's
+// story lost its final page exactly this way: seven repaints plus eight first
+// paints hit the shared 14 and page nine's only paint was refused.
+export const ART_REPAINT_LIMIT = 5;
 export const ART_PAGE_LIMIT = 3;
+// A cached image can be retrieved freely, but delivering it runs a paid
+// character check. Bound those delivery cycles independently of image starts.
+export const ART_CHARACTER_CHECK_PAGE_LIMIT = 3;
+export const NARRATION_CLIENT_LIMIT = STORY_CLIENT_LIMIT * STORY_PAGE_COUNT;
+export const NARRATION_GLOBAL_LIMIT = STORY_GLOBAL_LIMIT * STORY_PAGE_COUNT;
+export const NARRATION_TOKEN_LIMIT = 14;
+export const NARRATION_PAGE_LIMIT = 2;
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * ONE_HOUR_MS;
 const STORY_GLOBAL_KEY = "story-global";
@@ -26,7 +42,18 @@ export type GuardResult = {
   status?: 429 | 503;
   error?: string;
   retryAfterSeconds?: number;
-  reason?: "story-client" | "story-global" | "page-client" | "page-global" | "art-token" | "art-page";
+  reason?: "story-client"
+    | "story-global"
+    | "page-client"
+    | "page-global"
+    | "art-token"
+    | "art-repaint"
+    | "art-page"
+    | "art-character-check"
+    | "narration-client"
+    | "narration-global"
+    | "narration-token"
+    | "narration-page";
 };
 
 type BucketClaim = {
@@ -63,23 +90,52 @@ export async function claimStoryGeneration({
   database,
   request,
   secret,
+  requestId,
   now = Date.now(),
 }: {
   database?: D1Like;
   request: Request;
   secret?: string;
+  requestId?: string;
   now?: number;
 }): Promise<GuardResult> {
   if (!database || !secret) return guardUnavailable();
+  const claimedBuckets: ClaimedBucket[] = [];
   try {
-    const client = await clientFingerprint(request, secret);
+    const [client, requestDigest] = await Promise.all([
+      clientFingerprint(request, secret),
+      requestId ? sha256(requestId) : Promise.resolve(""),
+    ]);
+    const requestKey = requestDigest ? `story-request:${client}:${requestDigest}` : "";
+    if (requestKey && await hasActiveClaim(database, requestKey, now)) {
+      return { ok: true };
+    }
+
     const clientClaim = await claimBucket(database, `story-client:${client}`, STORY_CLIENT_LIMIT, now + ONE_HOUR_MS, now);
     if (!clientClaim.ok) return rateLimited(clientClaim.retryAfterSeconds, undefined, "story-client");
+    claimedBuckets.push({ key: `story-client:${client}`, expiresAt: clientClaim.expiresAt });
+
     const globalClaim = await claimBucket(database, STORY_GLOBAL_KEY, STORY_GLOBAL_LIMIT, now + ONE_DAY_MS, now);
-    if (!globalClaim.ok) return rateLimited(globalClaim.retryAfterSeconds, undefined, "story-global");
+    if (!globalClaim.ok) {
+      await releaseClaimedBuckets(database, claimedBuckets);
+      return rateLimited(globalClaim.retryAfterSeconds, undefined, "story-global");
+    }
+    claimedBuckets.push({ key: STORY_GLOBAL_KEY, expiresAt: globalClaim.expiresAt });
+
+    if (requestKey) {
+      const requestClaim = await claimBucket(database, requestKey, 1, now + ONE_DAY_MS, now);
+      if (!requestClaim.ok) {
+        // A simultaneous copy of the same story start won the request claim.
+        // Its budget claims are authoritative, so release this copy's claims.
+        await releaseClaimedBuckets(database, claimedBuckets);
+        return { ok: true };
+      }
+      claimedBuckets.push({ key: requestKey, expiresAt: requestClaim.expiresAt });
+    }
     await deleteExpiredBuckets(database, now);
     return { ok: true };
   } catch (error) {
+    await releaseClaimedBuckets(database, claimedBuckets);
     console.error("StoryGen spending guard failed", error instanceof Error ? error.message : error);
     return guardUnavailable();
   }
@@ -122,6 +178,7 @@ export async function claimPageGeneration({
   artToken,
   pageNumber,
   tokenExpiresAt,
+  kind = "paint",
   now = Date.now(),
 }: {
   database?: D1Like;
@@ -130,6 +187,7 @@ export async function claimPageGeneration({
   artToken: string;
   pageNumber: number;
   tokenExpiresAt: number;
+  kind?: "paint" | "repaint";
   now?: number;
 }): Promise<GuardResult> {
   if (!database || !secret) return guardUnavailable();
@@ -140,10 +198,15 @@ export async function claimPageGeneration({
       sha256(artToken),
     ]);
     const tokenExpiry = Math.max(now + 1, Math.min(tokenExpiresAt, now + (2 * ONE_HOUR_MS)));
+    // A repaint draws on its own story pool instead of art-token, so quality
+    // repaints can never starve a page that has not painted at all yet.
+    const storyBucket = kind === "repaint"
+      ? { key: `art-repaint:${tokenDigest}`, limit: ART_REPAINT_LIMIT, nextExpiry: tokenExpiry, reason: "art-repaint" as const }
+      : { key: `art-token:${tokenDigest}`, limit: ART_TOKEN_LIMIT, nextExpiry: tokenExpiry, reason: "art-token" as const };
     const buckets = [
       { key: "page-global", limit: PAGE_GLOBAL_LIMIT, nextExpiry: now + ONE_DAY_MS, reason: "page-global" as const },
       { key: `page-client:${client}`, limit: PAGE_CLIENT_LIMIT, nextExpiry: now + ONE_HOUR_MS, reason: "page-client" as const },
-      { key: `art-token:${tokenDigest}`, limit: ART_TOKEN_LIMIT, nextExpiry: tokenExpiry, reason: "art-token" as const },
+      storyBucket,
       { key: `art-page:${tokenDigest}:${pageNumber}`, limit: ART_PAGE_LIMIT, nextExpiry: tokenExpiry, reason: "art-page" as const },
     ];
     for (const bucket of buckets) {
@@ -164,6 +227,113 @@ export async function claimPageGeneration({
   } catch (error) {
     await releaseClaimedBuckets(database, claimedBuckets);
     console.error("StoryGen spending guard failed", error instanceof Error ? error.message : error);
+    return guardUnavailable();
+  }
+}
+
+export async function claimPageCharacterCheck({
+  database,
+  secret,
+  artToken,
+  pageNumber,
+  tokenExpiresAt,
+  now = Date.now(),
+}: {
+  database?: D1Like;
+  secret?: string;
+  artToken: string;
+  pageNumber: number;
+  tokenExpiresAt: number;
+  now?: number;
+}): Promise<GuardResult> {
+  if (!database || !secret || typeof artToken !== "string" || !artToken
+    || !Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > STORY_PAGE_COUNT
+    || !Number.isFinite(now) || !Number.isFinite(tokenExpiresAt) || tokenExpiresAt <= now) return guardUnavailable();
+  try {
+    // The caller supplies artGenerationClaimKey from its verified art pass.
+    // Renewed continuation tokens therefore cannot create new judge budgets.
+    const key = `art-character-check:${await sha256(artToken)}:${pageNumber}`;
+    const tokenExpiry = Math.min(tokenExpiresAt, now + (2 * ONE_HOUR_MS));
+    const claim = await claimBucket(database, key, ART_CHARACTER_CHECK_PAGE_LIMIT, tokenExpiry, now);
+    if (!claim.ok) return rateLimited(claim.retryAfterSeconds,
+      "That page has used its artwork-check retries. Please try again later.",
+      "art-character-check");
+    return { ok: true };
+  } catch (error) {
+    console.error("StoryGen artwork-check spending guard failed", error instanceof Error ? error.message : error);
+    return guardUnavailable();
+  }
+}
+
+export async function claimNarrationGeneration({
+  database,
+  request,
+  secret,
+  artToken,
+  pageNumber,
+  tokenExpiresAt,
+  now = Date.now(),
+}: {
+  database?: D1Like;
+  request: Request;
+  secret?: string;
+  artToken: string;
+  pageNumber: number;
+  tokenExpiresAt: number;
+  now?: number;
+}): Promise<GuardResult> {
+  if (!database || !secret) return guardUnavailable();
+  const claimedBuckets: ClaimedBucket[] = [];
+  try {
+    const [client, tokenDigest] = await Promise.all([
+      clientFingerprint(request, secret),
+      sha256(artToken),
+    ]);
+    const tokenExpiry = Math.max(now + 1, Math.min(tokenExpiresAt, now + (2 * ONE_HOUR_MS)));
+    const buckets = [
+      {
+        key: "narration-global",
+        limit: NARRATION_GLOBAL_LIMIT,
+        nextExpiry: now + ONE_DAY_MS,
+        reason: "narration-global" as const,
+      },
+      {
+        key: `narration-client:${client}`,
+        limit: NARRATION_CLIENT_LIMIT,
+        nextExpiry: now + ONE_HOUR_MS,
+        reason: "narration-client" as const,
+      },
+      {
+        key: `narration-token:${tokenDigest}`,
+        limit: NARRATION_TOKEN_LIMIT,
+        nextExpiry: tokenExpiry,
+        reason: "narration-token" as const,
+      },
+      {
+        key: `narration-page:${tokenDigest}:${pageNumber}`,
+        limit: NARRATION_PAGE_LIMIT,
+        nextExpiry: tokenExpiry,
+        reason: "narration-page" as const,
+      },
+    ];
+    for (const bucket of buckets) {
+      const claim = await claimBucket(database, bucket.key, bucket.limit, bucket.nextExpiry, now);
+      if (!claim.ok) {
+        await releaseClaimedBuckets(database, claimedBuckets);
+        const error = bucket.reason === "narration-page"
+          ? "That page has already used its narration retry. Browser read-aloud is still available."
+          : bucket.reason === "narration-token"
+            ? "This story has used its available narration retries. Browser read-aloud is still available."
+            : undefined;
+        return rateLimited(claim.retryAfterSeconds, error, bucket.reason);
+      }
+      claimedBuckets.push({ key: bucket.key, expiresAt: claim.expiresAt });
+    }
+    await deleteExpiredBuckets(database, now);
+    return { ok: true };
+  } catch (error) {
+    await releaseClaimedBuckets(database, claimedBuckets);
+    console.error("StoryGen narration spending guard failed", error instanceof Error ? error.message : error);
     return guardUnavailable();
   }
 }
@@ -189,6 +359,19 @@ async function claimBucket(database: D1Like, key: string, limit: number, nextExp
     expiresAt: existing?.expires_at ?? nextExpiry,
     retryAfterSeconds: Math.max(1, Math.ceil(((existing?.expires_at ?? nextExpiry) - now) / 1000)),
   };
+}
+
+async function hasActiveClaim(database: D1Like, key: string, now: number) {
+  const existing = await database.prepare(
+    "SELECT count, expires_at FROM storygen_request_limits WHERE key = ?1",
+  ).bind(key).first<{ count: number; expires_at: number }>();
+  return Boolean(
+    existing
+    && Number.isFinite(existing.count)
+    && existing.count > 0
+    && Number.isFinite(existing.expires_at)
+    && existing.expires_at > now,
+  );
 }
 
 async function releaseClaimedBuckets(database: D1Like, claimedBuckets: ClaimedBucket[]) {

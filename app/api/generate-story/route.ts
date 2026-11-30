@@ -1,6 +1,8 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { claimStoryGeneration, type D1Like } from "../abuse-guard";
-import { resolveStoryChildConfig } from "../../story-child.js";
+import { createOpenAIStoryFetch, resolveStoryRequestReasoningEffort, resolveStoryProvider } from "../story-provider.js";
+import { createClaudeStoryFetch } from "../claude-story-provider.js";
+import { withResolvedLocalVillain } from "../local-villains/custom-villain-store.js";
 import { createBackgroundStoryResponse } from "./background-story-generator.js";
 
 export async function POST(request: Request) {
@@ -16,17 +18,69 @@ export async function POST(request: Request) {
   }
   const runtimeEnv = env as typeof env & {
     OPENAI_API_KEY?: string;
+    ANTHROPIC_API_KEY?: string;
+    ASSETS?: Fetcher;
     DB?: D1Like;
-    STORY_CHILD_NAME?: string;
-    STORY_CHILD_APPEARANCE?: string;
+    STORYGEN2_RUNTIME_KIND?: string;
   };
-  return createBackgroundStoryResponse(request, {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Please send StoryGen a valid story request." }, { status: 400 });
+  }
+  let resolved;
+  try {
+    resolved = await withResolvedLocalVillain(
+      body,
+      runtimeEnv.ASSETS,
+      request.url,
+      runtimeEnv.STORYGEN2_RUNTIME_KIND,
+    );
+  } catch (error) {
+    console.error("Private custom villain lookup failed", error instanceof Error ? error.message : error);
+    return Response.json(
+      { error: "The private villain roster could not be opened." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (!resolved.ok) {
+    return Response.json({ error: resolved.error }, { status: resolved.status });
+  }
+  const { customVillainSnapshot, ...storyBody } = resolved.body;
+  const hasClaude = Boolean(runtimeEnv.ANTHROPIC_API_KEY && runtimeEnv.DB);
+  const storyProvider = resolveStoryProvider(storyBody.storyProvider);
+  if (!storyProvider) return Response.json({ error: "Please choose a supported storyteller." }, { status: 400 });
+  const storyReasoningEffort = resolveStoryRequestReasoningEffort(storyBody);
+  if (storyBody.storyReasoningEffort != null && storyReasoningEffort === null) {
+    return Response.json({ error: "Please choose a supported storyteller effort." }, { status: 400 });
+  }
+  if (storyProvider === "claude" && !hasClaude) return Response.json({ error: "The private Claude connection is unavailable." }, { status: 503 });
+  const internalRequest = new Request(request.url, {
+    method: "POST",
+    headers: request.headers,
+    body: JSON.stringify(storyBody),
+    signal: request.signal,
+  });
+  return createBackgroundStoryResponse(internalRequest, {
+    // The OpenAI key signs job passes. Fresh stories use GPT-6 Astra low; explicit
+    // Claude requests retain their existing provider adapter.
     apiKey: runtimeEnv.OPENAI_API_KEY,
-    childConfig: resolveStoryChildConfig(runtimeEnv),
-    claimGeneration: () => claimStoryGeneration({
+    storyProvider,
+    storyReasoningEffort,
+    fetchImpl: storyProvider === "claude" && runtimeEnv.ANTHROPIC_API_KEY && runtimeEnv.DB
+      ? createClaudeStoryFetch({
+          database: runtimeEnv.DB,
+          waitUntil,
+          apiKey: runtimeEnv.ANTHROPIC_API_KEY,
+        })
+      : createOpenAIStoryFetch(storyProvider, fetch, storyReasoningEffort),
+    customVillainSnapshot,
+    claimGeneration: (requestId?: string) => claimStoryGeneration({
       database: runtimeEnv.DB,
       request,
       secret: runtimeEnv.OPENAI_API_KEY,
+      requestId,
     }),
   });
 }

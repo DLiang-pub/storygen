@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated deployment and public-export artifacts are not source files.
+    "dist/**",
+    "work/**",
   ]),
 ]);
 

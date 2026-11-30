@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "villains": [
+    {
+      "name": "Example Knotter",
+      "referenceImage": "example-knotter.png",
+      "method": "Ties every loose object into one tightening knot.",
+      "tell": "A wet blue knot with one short tail.",
+      "weakness": "A hook, spoke, wing, or carried prop can catch the short tail and pull the quick-release loop.",
+      "scaleAndTemperament": "Knee-high, quick sideways, and fussy about making every knot identical."
+    }
+  ]
+}

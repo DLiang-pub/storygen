@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650" viewBox="0 0 900 650">
+  <rect width="900" height="650" fill="#fff8e7"/>
+  <path d="M144 531 C280 511 418 529 548 511 C668 496 755 508 808 497" fill="none" stroke="#e3b56a" stroke-width="18" stroke-linecap="round" opacity=".55"/>
+  <rect x="304" y="148" width="292" height="226" rx="56" fill="#8b67c8" stroke="#30345b" stroke-width="16"/>
+  <rect x="339" y="198" width="222" height="116" rx="35" fill="#d8eff1" stroke="#30345b" stroke-width="13"/>
+  <circle cx="395" cy="253" r="23" fill="#27a6a1"/>
+  <circle cx="507" cy="253" r="23" fill="#27a6a1"/>
+  <path d="M410 296 Q450 325 492 296" fill="none" stroke="#30345b" stroke-width="10" stroke-linecap="round"/>
+  <path d="M450 148 L450 92" stroke="#30345b" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="450" cy="76" r="22" fill="#f4ca50" stroke="#30345b" stroke-width="11"/>
+  <path d="M337 371 L296 500 L364 520 L402 388" fill="#8b67c8" stroke="#30345b" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M561 371 L597 500 L529 520 L496 388" fill="#8b67c8" stroke="#30345b" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M303 218 L216 279 L252 333 L322 285" fill="#8b67c8" stroke="#30345b" stroke-width="16" stroke-linejoin="round"/>
+  <circle cx="225" cy="320" r="37" fill="#f4ca50" stroke="#30345b" stroke-width="13"/>
+  <path d="M596 220 L683 275 L652 331 L578 286" fill="#8b67c8" stroke="#30345b" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M657 304 L698 281 M657 304 L710 318 M657 304 L687 351" fill="none" stroke="#30345b" stroke-width="14" stroke-linecap="round"/>
+  <rect x="385" y="338" width="130" height="74" rx="25" fill="#f4ca50" stroke="#30345b" stroke-width="12"/>
+  <path d="M416 374 L437 391 L480 354" fill="none" stroke="#27a6a1" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M142 123 L190 93 L211 148" fill="none" stroke="#55b7c1" stroke-width="13" stroke-linecap="round" opacity=".65"/>
+  <path d="M701 112 L752 91 L769 148" fill="none" stroke="#55b7c1" stroke-width="13" stroke-linecap="round" opacity=".65"/>
+</svg>

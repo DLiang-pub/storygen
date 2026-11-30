@@ -1,44 +1,9 @@
-# Security policy
+# Security
 
-## Supported version
+This is a self-hosted app for adult-supervised use, not a multi-user service. Default local startup listens only on loopback. Generation routes use same-origin checks, bounded inputs, signed generation passes, and anonymous request counters. These controls do not authenticate individual users and are not a currency spending cap.
 
-Security fixes are applied to the current `main` branch. Historical snapshots
-are not separately supported.
+The preparation service binds to loopback and uses a fresh shared secret. Do not expose its port. Canonical reference assets and private custom-asset directories are denied direct HTTP access. The build rejects private custom assets and symlinks in its distribution.
 
-## Reporting a vulnerability
+Store provider keys in ignored `.dev.vars` or your deployment's secret store. Never use a client-exposed environment variable for keys. Do not publish runtime state or real-child references. Treat generated books and backups as personal data when you customize the fictional hero.
 
-Please use GitHub's private vulnerability-reporting or Security Advisory
-feature for the repository. Do not publish exploit details, API credentials,
-real child uploads, provider request bodies, or identifying screenshots in a
-public issue.
-
-If a credential has been exposed, revoke or rotate it first. History rewriting
-does not make a leaked key safe again.
-
-Useful reports include:
-
-- a way to retrieve or expose `OPENAI_API_KEY`;
-- bypasses of story or page-generation limits;
-- forgery or cross-story reuse of signed jobs, art passes, or page-one anchors;
-- unintended disclosure of uploaded pictures, stories, or generated art;
-- direct runtime access to bundled character reference sheets; or
-- a cross-origin path that can spend the deployer's API budget.
-
-Ordinary model quality, preferred story tone, provider latency, and API billing
-disputes are not security vulnerabilities unless they result from a
-reproducible protection bypass.
-
-## Current boundaries
-
-- The app is anonymous. Matching `Origin` checks reduce cross-site request
-  abuse but do not authenticate a user.
-- `OPENAI_API_KEY` must exist only as a managed server secret.
-- D1-backed generation limits fail closed when the database or secret is
-  unavailable.
-- Signed tokens are time-limited and bind work to the relevant story/upload.
-- Direct browser requests for canonical character references return 404.
-- The repository's `noindex` setting is not an access-control mechanism.
-
-Anyone deploying this source publicly should add access controls, billing
-alerts, monitoring that avoids request content, and limits suited to the
-expected audience.
+For a vulnerability, use GitHub's private security reporting if available rather than posting credentials, private images or exploit details in a public issue. Rotate any accidentally exposed key with its provider; deleting it from the latest commit does not erase Git history.

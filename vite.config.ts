@@ -18,11 +18,14 @@ const localBindingConfig = {
   // run first so direct browser requests can be denied while env.ASSETS stays
   // available to the server-side page-art route.
   assets: {
+    binding: "ASSETS",
     run_worker_first: [
+      // A private local deployment may add validated custom-villain files only
+      // after the normal build has been copied to its external release. These
+      // paths must always hit the Worker so they can never be read directly.
+      "/.storygen-local/*",
+      "/story/assets/*",
       "/story/sam-character-reference.webp",
-      "/story/brick-snatcher-reference.webp",
-      "/story/giggle-glitch-reference.webp",
-      "/story/gear-king-reference.webp",
     ],
   },
   d1_databases: d1
