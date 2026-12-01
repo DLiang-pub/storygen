@@ -21,7 +21,7 @@ This second-generation release brings together story planning, visual continuity
 3. **Keep the pictures in the same book.** A character reference, a book-specific outfit, shared art direction, and page-level scene contracts guide the illustrations.
 4. **Read, listen, return.** Swipe through the pages, switch to night mode, play narration, and keep favorite adventures on the bookshelf.
 
-![The StoryGen reader with the fictional Sam demonstration book](docs/media/reader.jpg)
+![The StoryGen reader with the fictional Sam demonstration book](docs/media/reader.jpg?v=20261201)
 
 *The included sample is the original fictional demonstration book, shown in the updated reader. It is available without an API key; it is not presented as a newly generated benchmark.*
 
