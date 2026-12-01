@@ -25,12 +25,34 @@ This second-generation release brings together story planning, visual continuity
 
 *The included sample is the original fictional demonstration book, shown in the updated reader. It is available without an API key; it is not presented as a newly generated benchmark.*
 
+## How we keep stories clear and enjoyable
+
+A good bedtime story gives a child a reason to care, something to wonder about, and an ending that makes sense. StoryGen's writing and review loop is built around a simple question: **could a six-year-old follow this after hearing it once—and want to hear what happens next?**
+
+**Imagine → write → check → revise if needed → illustrate and read → use feedback next time.**
+
+1. **Find a fresh adventure.** The writer considers three short, different ideas before choosing one. Short summaries from up to 20 recent adventures help it avoid repeating the same problem and ending with different scenery. Worlds and supporting characters can be invented for the story; familiar favorites are optional.
+
+2. **Give the hero something worth doing.** Sam gets one clear goal and a personal reason to pursue it. The writing brief asks for three to five meaningful developments: a discovery, a choice, a setback, or a consequence that changes what happens next. Short, familiar language leaves room for jokes, dialogue, suspense, and quiet wonder. Excitement should come from events and choices a child understands. Clothing descriptions and instructions about moving objects should not crowd out the plot.
+
+3. **Check it from the listener's point of view.** A separate AI review reads the actual story and tries to retell its goal, problem, and solution in three short sentences a child could say. It must use the spoken pages themselves; explanations hidden in the art instructions do not count. The review also checks that pages connect, Sam's choices matter, the ending follows from what he did, and the story has enough movement or discovery for the chosen mood. A gentle story can be engaging without a chase.
+
+4. **Revise a weak draft, with limits.** A failed story check can trigger one automatic revision. The instruction is to remove a confusing step or strengthen a weak sequence, rather than add a longer explanation. For example, if the ending needs a tool the child has never heard of, the fix is to establish it earlier or choose a simpler solution. Parents can also turn on a preview, read all nine pages, and request a simpler version before any illustrations or narration begin.
+
+5. **Make the pictures and voice tell the same story.** Each illustration gets a visible moment from the accepted page, with shared references for the hero, outfit, setting, and creation. If something changes in the story, later pictures should reflect that change. Narration uses the accepted page text and reading directions, so the child can look, listen, and follow the same adventure.
+
+6. **Bring the bedtime reaction into the next book.** After reading, a parent can choose “Loved it,” “Hard to follow,” “Too scary,” “Too slow,” or “Too similar.” Recent feedback guides later stories: keep an appealing quality, simplify a chain of events, soften the tension, or try a different kind of adventure. These choices guide generation requests; they do not retrain the model.
+
+The automated checks help catch problems, but enjoyment is judged by the child reading with you. They can still miss weak writing or visual mistakes, which is why parent review and feedback remain part of the loop.
+
+For the implementation, see the [writing and listening brief](app/story-craft.js), [editorial checks](app/api/generate-story/story-generator.js), and [feedback guidance](app/story-preferences.js).
+
 ## What changed in this release
 
 | Area | What the app now does |
 | --- | --- |
 | Story design | Invents settings and purposeful characters around a plot, with familiar worlds and villains as optional choices. |
-| Writing | Checks causal continuity, child agency, readability, and whether the story develops; allows a bounded revision before painting. |
+| Writing | Checks causal continuity, child agency, readability, and whether the story develops; can request one revision for a weak draft. |
 | Variety | Uses compact history from up to 20 adventures to discourage repeated premises and accidental repeated character names. |
 | Artwork | Keeps identity, outfit, creation geometry, and scene state consistent; checks illustrations and supports targeted repair. |
 | Narration | Generates page-by-page audio, with the device's read-aloud voice available as a fallback. |
@@ -45,7 +67,7 @@ The engineering work is in the handoffs: making sure the picture depicts the eve
 ![StoryGen's writing, illustration, narration and storage pipeline](docs/media/pipeline.svg)
 
 - **One shared story contract.** Prose, pictures, and narration work from the same accepted page plan. Signed passes bind generation to that plan.
-- **Quality before expensive rendering.** Structural checks and an editorial pass catch weak drafts before the app paints nine pages. These are checks, not a guarantee of literary quality.
+- **Checks before a finished book.** Structural checks and an editorial pass review the writing. To reduce waiting, the first two pages can begin illustrating after passing their own checks while the rest of the story finishes. With parent preview enabled, all media waits for approval. These checks do not guarantee literary quality.
 - **Parallel work where it is safe.** Later illustrations and narration can overlap once their continuity requirements are available.
 - **Recoverable work.** A local preparation service tracks jobs and media independently of the browser. Uncertain paid requests stop for recovery rather than retrying without bounds.
 - **A library, not a temporary result screen.** Finished books have validated manifests, separate media files, and transfer paths between the server and browser.
