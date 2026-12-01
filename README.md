@@ -27,25 +27,15 @@ This second-generation release brings together story planning, visual continuity
 
 ## How we keep stories clear and enjoyable
 
-A good bedtime story gives a child a reason to care, something to wonder about, and an ending that makes sense. StoryGen's writing and review loop is built around a simple question: **could a six-year-old follow this after hearing it once—and want to hear what happens next?**
+**Could a six-year-old follow it—and want the next page?** That question guides the story loop:
 
-**Imagine → write → check → revise if needed → illustrate and read → use feedback next time.**
+- **Fresh ideas:** three possible premises, informed by up to 20 recent adventures to avoid repetition.
+- **A clear plot:** one goal, meaningful choices, lively dialogue, and an ending the hero earns.
+- **A listening check:** a separate AI review checks understanding, pacing, and continuity, with one revision available for a weak draft.
+- **One coherent book:** illustrations and narration follow the accepted pages and shared character references.
+- **Feedback for next time:** parents can preview a draft, request a simpler version, and flag stories that were confusing, slow, scary, or too similar.
 
-1. **Find a fresh adventure.** The writer considers three short, different ideas before choosing one. Short summaries from up to 20 recent adventures help it avoid repeating the same problem and ending with different scenery. Worlds and supporting characters can be invented for the story; familiar favorites are optional.
-
-2. **Give the hero something worth doing.** Sam gets one clear goal and a personal reason to pursue it. The writing brief asks for three to five meaningful developments: a discovery, a choice, a setback, or a consequence that changes what happens next. Short, familiar language leaves room for jokes, dialogue, suspense, and quiet wonder. Excitement should come from events and choices a child understands. Clothing descriptions and instructions about moving objects should not crowd out the plot.
-
-3. **Check it from the listener's point of view.** A separate AI review reads the actual story and tries to retell its goal, problem, and solution in three short sentences a child could say. It must use the spoken pages themselves; explanations hidden in the art instructions do not count. The review also checks that pages connect, Sam's choices matter, the ending follows from what he did, and the story has enough movement or discovery for the chosen mood. A gentle story can be engaging without a chase.
-
-4. **Revise a weak draft, with limits.** A failed story check can trigger one automatic revision. The instruction is to remove a confusing step or strengthen a weak sequence, rather than add a longer explanation. For example, if the ending needs a tool the child has never heard of, the fix is to establish it earlier or choose a simpler solution. Parents can also turn on a preview, read all nine pages, and request a simpler version before any illustrations or narration begin.
-
-5. **Make the pictures and voice tell the same story.** Each illustration gets a visible moment from the accepted page, with shared references for the hero, outfit, setting, and creation. If something changes in the story, later pictures should reflect that change. Narration uses the accepted page text and reading directions, so the child can look, listen, and follow the same adventure.
-
-6. **Bring the bedtime reaction into the next book.** After reading, a parent can choose “Loved it,” “Hard to follow,” “Too scary,” “Too slow,” or “Too similar.” Recent feedback guides later stories: keep an appealing quality, simplify a chain of events, soften the tension, or try a different kind of adventure. These choices guide generation requests; they do not retrain the model.
-
-The automated checks help catch problems, but enjoyment is judged by the child reading with you. They can still miss weak writing or visual mistakes, which is why parent review and feedback remain part of the loop.
-
-For the implementation, see the [writing and listening brief](app/story-craft.js), [editorial checks](app/api/generate-story/story-generator.js), and [feedback guidance](app/story-preferences.js).
+Automated checks help; reading together is the real test. See the [writing and listening brief](app/story-craft.js) for the approach in code.
 
 ## What changed in this release
 
